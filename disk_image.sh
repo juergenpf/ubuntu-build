@@ -6,12 +6,12 @@ trap 'echo Error: in $0 on line $LINENO' ERR
 
 cleanup_loopdev() {
     local loop="$1"
-
+    
     sync --file-system
     sync
-
+    
     sleep 1
-
+    
     if [ -b "${loop}" ]; then
         for part in "${loop}"p*; do
             if mnt=$(findmnt -n -o target -S "$part"); then
@@ -44,7 +44,7 @@ export  LANGUAGE=C
 export  LANG=C
 
 if [ ! -f ./rootfs ]; then 
-	exit 1 
+    exit 1 
 fi
 
 . ./rootfs
@@ -77,43 +77,43 @@ umount "${disk}"* 2> /dev/null || true
 umount ${mount_point}/* 2> /dev/null || true
 mkdir -p ${mount_point}
 
-    # Setup partition table
-    dd if=/dev/zero of="${disk}" count=4096 bs=512
-    parted --script "${disk}" \
-    mklabel gpt \
-    mkpart primary ext4 16MiB 100%
+# Setup partition table
+dd if=/dev/zero of="${disk}" count=4096 bs=512
+parted --script "${disk}" \
+       mklabel gpt \
+       mkpart primary ext4 16MiB 100%
 
-    # Create partitions
-    {
-        echo "t"
-        echo "1"
-        echo "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"
-        echo "w"
-    } | fdisk "${disk}" &> /dev/null || true
+# Create partitions
+{
+    echo "t"
+    echo "1"
+    echo "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"
+    echo "w"
+} | fdisk "${disk}" &> /dev/null || true
 
-    partprobe "${disk}"
+partprobe "${disk}"
 
-    partition_char="$(if [[ ${disk: -1} == [0-9] ]]; then echo p; fi)"
+partition_char="$(if [[ ${disk: -1} == [0-9] ]]; then echo p; fi)"
 
-    sleep 1
+sleep 1
 
-    wait_loopdev "${disk}${partition_char}1" 60 || {
-        echo "Failure to create ${disk}${partition_char}1 in time"
-        exit 1
-    }
+wait_loopdev "${disk}${partition_char}1" 60 || {
+    echo "Failure to create ${disk}${partition_char}1 in time"
+    exit 1
+}
 
-    sleep 1
+sleep 1
 
-    # Generate random uuid for bootfs
-    root_uuid=$(uuidgen)
+# Generate random uuid for bootfs
+root_uuid=$(uuidgen)
 
-    # Create filesystems on partitions
-    dd if=/dev/zero of="${disk}${partition_char}1" bs=1KB count=10 > /dev/null
-    mkfs.ext4 -U "${root_uuid}" -L desktop-rootfs "${disk}${partition_char}1"
+# Create filesystems on partitions
+dd if=/dev/zero of="${disk}${partition_char}1" bs=1KB count=10 > /dev/null
+mkfs.ext4 -U "${root_uuid}" -L desktop-rootfs "${disk}${partition_char}1"
 
-    # Mount partitions
-    mkdir -p ${mount_point}/writable
-    mount "${disk}${partition_char}1" ${mount_point}/writable
+# Mount partitions
+mkdir -p ${mount_point}/writable
+mount "${disk}${partition_char}1" ${mount_point}/writable
 
 
 # Copy the rootfs to root partition
@@ -123,9 +123,9 @@ fdt_name="rockchip/$3.dtb"
 dtbs_install_path="/usr/lib/linux-image-"
 
 if [ ! -f ${mount_point}/writable${dtbs_install_path}${kernel_version}/${fdt_name} ]; then
-	echo "${dtbs_install_path}${kernel_version}/${fdt_name}"
-	echo "$3.dtb not found"
-	exit 1
+    echo "${dtbs_install_path}${kernel_version}/${fdt_name}"
+    echo "$3.dtb not found"
+    exit 1
 fi
 
 
@@ -139,8 +139,8 @@ echo "UUID=${root_uuid,,} /              ext4    defaults,x-systemd.growfs    0 
 if [ -f "u-boot-rockchip.bin" ]; then
     dd if="u-boot-rockchip.bin" of="${loop}" seek=1 bs=32k conv=fsync
 else
-	echo "/u-boot-rockchip.bin not found"
-	exit 1
+    echo "/u-boot-rockchip.bin not found"
+    exit 1
 fi
 
 echo U_BOOT_FDT='"'"$fdt_name"'"' >> ${mount_point}/writable/etc/default/u-boot

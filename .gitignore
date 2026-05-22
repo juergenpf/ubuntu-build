@@ -1,0 +1,9 @@
+tmp_var.txt
+*.deb
+*.bin
+*.tar.gz
+images/
+arm64/
+build/
+nohup.out
+

@@ -4,30 +4,20 @@ set -eE
 trap 'echo Error: in $0 on line $LINENO' ERR
 
 if [ $# -ne 1 ]; then
-	echo "$0 linux_dir"
-	exit 1
+    echo "$0 linux_dir"
+    exit 1
 fi
 
-# ディスクイメージを作成するために必要なツールをインストール
-sudo apt-get update && sudo apt-get -y install  build-essential gcc-aarch64-linux-gnu bison \
-qemu-user-static qemu-system-arm qemu-efi-aarch64 binfmt-support \
-debootstrap flex libssl-dev bc rsync kmod cpio xz-utils fakeroot parted \
-udev dosfstools uuid-runtime git-lfs device-tree-compiler python3 \
-python-is-python3 fdisk bc debhelper python3-pyelftools python3-setuptools \
-python3-pkg-resources swig libfdt-dev libpython3-dev gawk \
-git fakeroot build-essential ncurses-dev xz-utils libssl-dev bc flex \
-libelf-dev bison libgnutls28-dev libdw-dev
-
 linux_dir=$1
-
+export LANG=C
 rm -rf $linux_dir && mkdir $linux_dir
 mem_size=`free --giga|grep Mem|awk '{print $2}'`
 if [ $mem_size -gt 8 ]; then
-	sudo mount -t tmpfs -o size=8G tmpfs $linux_dir
+    sudo mount -t tmpfs -o size=8G tmpfs $linux_dir
 fi
 
 cd $linux_dir
-git clone --depth 1 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git -b linux-7.0.y
+git clone --depth 1 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git -b linux-6.12.y
 
 cd linux
 make defconfig
@@ -41,7 +31,14 @@ make defconfig
 
 make olddefconfig
 
-fakeroot make -j$(nproc) LOCALVERSION="-rockchip" deb-pkg
+fakeroot make -j$(nproc) LOCALVERSION="-rockchip" bindeb-pkg
+
+make LOCALVERSION="-rockchip" dtbs
+KVER=$(make LOCALVERSION="-rockchip" -s kernelrelease)
+mkdir -p dtb-out/lib/firmware/${KVER}/device-tree
+cp -r arch/arm64/boot/dts/rockchip dtb-out/lib/firmware/${KVER}/device-tree/
+tar czf ../../linux-dtb-${KVER}.tar.gz -C dtb-out .
+
 tmp_var=$(make LOCALVERSION="-rockchip" -s kernelrelease)
 echo "tmp_var=$tmp_var" > ../../tmp_var.txt
 
